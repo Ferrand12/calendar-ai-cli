@@ -1,5 +1,8 @@
 """Google OAuth 2.0 local flow and token management."""
 
+import sys
+
+from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -12,21 +15,43 @@ def get_credentials() -> Credentials:
 
     Loads cached token from TOKEN_PATH. If expired, refreshes it.
     If no token exists, launches a local OAuth flow in the browser.
+    Handles corrupted tokens and refresh failures gracefully.
 
     Returns:
         Valid Google OAuth Credentials object.
     """
     creds = None
 
+    # Load saved token (handle corrupted file)
     if TOKEN_PATH.exists():
-        creds = Credentials.from_authorized_user_file(str(TOKEN_PATH), SCOPES)
+        try:
+            creds = Credentials.from_authorized_user_file(str(TOKEN_PATH), SCOPES)
+        except (ValueError, KeyError, Exception):
+            print("Advertencia: token.json corrupto, se iniciará autenticación nueva.",
+                  file=sys.stderr)
+            TOKEN_PATH.unlink(missing_ok=True)
+            creds = None
 
+    # Refresh expired token (handle refresh failure)
     if creds and creds.expired and creds.refresh_token:
-        creds.refresh(Request())
-        _save_token(creds)
-    elif not creds or not creds.valid:
-        creds = _run_local_flow()
-        _save_token(creds)
+        try:
+            creds.refresh(Request())
+            _save_token(creds)
+        except RefreshError:
+            print("Advertencia: no se pudo renovar el token. Se iniciará autenticación nueva.",
+                  file=sys.stderr)
+            TOKEN_PATH.unlink(missing_ok=True)
+            creds = None
+
+    # Run interactive OAuth flow if needed
+    if not creds or not creds.valid:
+        try:
+            creds = _run_local_flow()
+            _save_token(creds)
+        except Exception as exc:
+            print(f"Error: no se pudo completar la autenticación OAuth.\n  {exc}",
+                  file=sys.stderr)
+            sys.exit(1)
 
     return creds
 
