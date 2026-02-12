@@ -47,18 +47,27 @@ def parse_event(message: str, today_iso: str) -> dict:
 
     user_prompt = f"Fecha de hoy: {today_iso}\nMensaje: {message}"
 
+    last_raw = ""
     for attempt in range(MAX_RETRIES + 1):
-        response = model.generate_content(
-            [{"role": "user", "parts": [user_prompt]}],
-            generation_config=genai.GenerationConfig(
-                response_mime_type="application/json",
-                temperature=0,
-            ),
-        )
-
-        raw = response.text.strip()
         try:
-            data = json.loads(raw)
+            response = model.generate_content(
+                [{"role": "user", "parts": [user_prompt]}],
+                generation_config=genai.GenerationConfig(
+                    response_mime_type="application/json",
+                    temperature=0,
+                ),
+            )
+            last_raw = response.text.strip()
+        except Exception as exc:
+            if attempt < MAX_RETRIES:
+                continue
+            raise ValueError(
+                f"Error al contactar Gemini: {exc}\n"
+                "Verifica tu GEMINI_API_KEY y conexión a internet."
+            ) from exc
+
+        try:
+            data = json.loads(last_raw)
             _validate_schema(data)
             return data
         except (json.JSONDecodeError, KeyError, TypeError) as exc:
@@ -66,7 +75,7 @@ def parse_event(message: str, today_iso: str) -> dict:
                 continue
             raise ValueError(
                 f"Gemini devolvió JSON inválido después de {MAX_RETRIES + 1} intentos: {exc}\n"
-                f"Respuesta: {raw}"
+                f"Respuesta: {last_raw}"
             ) from exc
 
     # Unreachable, but satisfies type checkers
@@ -74,10 +83,28 @@ def parse_event(message: str, today_iso: str) -> dict:
 
 
 def _validate_schema(data: dict) -> None:
-    """Validate that the parsed JSON has the expected keys and types."""
-    required = {"title": str, "date": str, "time": str, "duration_minutes": int, "attendees": list}
-    for key, expected_type in required.items():
+    """Validate that the parsed JSON has the expected keys and types.
+
+    Coerces duration_minutes to int if possible (Gemini sometimes returns "45").
+    """
+    required_strings = {"title", "date", "time"}
+    for key in required_strings:
         if key not in data:
             raise KeyError(f"Falta clave requerida: {key}")
-        if not isinstance(data[key], expected_type):
-            raise TypeError(f"{key} debe ser {expected_type.__name__}, recibí {type(data[key]).__name__}")
+        if not isinstance(data[key], str):
+            raise TypeError(f"{key} debe ser str, recibí {type(data[key]).__name__}")
+
+    # Coerce duration_minutes to int
+    if "duration_minutes" not in data:
+        data["duration_minutes"] = 45
+    elif not isinstance(data["duration_minutes"], int):
+        try:
+            data["duration_minutes"] = int(data["duration_minutes"])
+        except (ValueError, TypeError):
+            data["duration_minutes"] = 45
+
+    # Ensure attendees is a list
+    if "attendees" not in data:
+        data["attendees"] = []
+    elif not isinstance(data["attendees"], list):
+        data["attendees"] = []
