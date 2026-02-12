@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "calendar-ai-cli"
+version = "0.1.0"
+description = "Schedule Google Calendar events using Spanish natural language"
+requires-python = ">=3.11"
+dependencies = [
+    "google-auth>=2.29.0",
+    "google-auth-oauthlib>=1.2.0",
+    "google-api-python-client>=2.127.0",
+    "google-generativeai>=0.8.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.scripts]
+calai = "calai.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
