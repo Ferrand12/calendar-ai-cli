@@ -30,30 +30,31 @@ class TestValidateSchema:
         with pytest.raises(KeyError, match="time"):
             _validate_schema(data)
 
-    def test_missing_duration_raises_key_error(self):
+    def test_missing_duration_defaults_to_45(self):
         data = {"title": "Test", "date": "2025-02-14", "time": "15:00", "attendees": []}
-        with pytest.raises(KeyError, match="duration_minutes"):
-            _validate_schema(data)
+        _validate_schema(data)
+        assert data["duration_minutes"] == 45
 
-    def test_missing_attendees_raises_key_error(self):
+    def test_missing_attendees_defaults_to_empty_list(self):
         data = {"title": "Test", "date": "2025-02-14", "time": "15:00", "duration_minutes": 45}
-        with pytest.raises(KeyError, match="attendees"):
-            _validate_schema(data)
+        _validate_schema(data)
+        assert data["attendees"] == []
 
     def test_wrong_type_title_raises_type_error(self):
         data = {"title": 123, "date": "2025-02-14", "time": "15:00", "duration_minutes": 45, "attendees": []}
         with pytest.raises(TypeError, match="title"):
             _validate_schema(data)
 
-    def test_wrong_type_duration_raises_type_error(self):
+    def test_string_duration_coerced_to_int(self):
         data = {"title": "Test", "date": "2025-02-14", "time": "15:00", "duration_minutes": "45", "attendees": []}
-        with pytest.raises(TypeError, match="duration_minutes"):
-            _validate_schema(data)
+        _validate_schema(data)
+        assert data["duration_minutes"] == 45
+        assert isinstance(data["duration_minutes"], int)
 
-    def test_wrong_type_attendees_raises_type_error(self):
+    def test_wrong_type_attendees_defaults_to_empty_list(self):
         data = {"title": "Test", "date": "2025-02-14", "time": "15:00", "duration_minutes": 45, "attendees": "email"}
-        with pytest.raises(TypeError, match="attendees"):
-            _validate_schema(data)
+        _validate_schema(data)
+        assert data["attendees"] == []
 
 
 # --- parse_event (integration with mocked Gemini) ---
