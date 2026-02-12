@@ -88,6 +88,16 @@ Horarios alternativos disponibles:
 Elige una opción (1-3) o 'c' para cancelar:
 ```
 
+## Tests
+
+```bash
+# Instalar dependencias de test
+pip install -e ".[test]"
+
+# Ejecutar tests
+pytest tests/ -q
+```
+
 ## Defaults
 
 | Configuración      | Valor            |
