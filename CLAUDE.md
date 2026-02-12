@@ -14,6 +14,38 @@ src/calai/
 └── scheduler.py    # Conflict check, alternative slot suggestions
 ```
 
+## Branch Architecture
+
+```
+main                   # Project scaffold, stable base
+ └── feat/mvp-cli      # MVP implementation (CLI + all modules)
+      └── fix/bugs     # Bug fixes applied on top of MVP
+           └── test/coverage  # Test suite + test docs
+```
+
+### Branch Rules
+
+| Branch | Purpose | Allowed prefixes |
+|--------|---------|-----------------|
+| `main` | Stable scaffold / releases | `chore:` |
+| `feat/mvp-cli` | MVP feature work | `feat:`, `chore:`, `docs:` |
+| `fix/bugs` | Bug fixes only | `fix:` |
+| `test/coverage` | Tests + test docs | `test:`, `chore:` (test deps), `docs:` (test docs) |
+
+### Workflow
+
+- **feat** = build new functionality
+- **fix** = repair broken behavior
+- **test** = validate correctness
+
+### Adding Future Features
+
+1. Branch from `feat/mvp-cli`: `git checkout -b feat/<name> feat/mvp-cli`
+2. Keep commits focused — one concern per commit
+3. When stable, merge into a release branch or `main`
+4. Bug fixes for the new feature go in `fix/<name>`
+5. Tests go in `test/<name>`
+
 ## Gemini JSON Schema
 
 The Gemini client MUST return **only** this JSON structure (no prose):
@@ -66,9 +98,18 @@ pytest tests/ -q
 
 ## Git Conventions
 
-- Branch: `feat/mvp-cli` for MVP work
-- Commits: conventional commits (`feat:`, `fix:`, `chore:`, `docs:`)
-- Small, focused commits
+- Commits: conventional commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`)
+- Small, focused commits — one concern per commit
+- Branch names: `<type>/<scope>` (e.g., `feat/recurring-events`, `fix/timezone-edge-cases`)
+- Never commit `.env`, `token.json`, or `__pycache__/`
+
+## Known Fixes (`fix/bugs` branch)
+
+1. **Timezone correctness** — `format_for_display` and `format_bogota` call `to_bogota()` before formatting; `parse_event_datetime` raises `ValueError` with user-friendly message
+2. **Free/Busy correctness** — `calendar_api.get_busy_periods()` added for batch retrieval with safe `.get()` access; `scheduler._find_free_alternatives()` fetches a 4-hour window in one API call
+3. **JSON parsing hardening** — `gemini.parse_event()` wraps API calls in try/except; `_validate_schema()` coerces `duration_minutes` from string to int, defaults missing fields
+4. **OAuth/token storage** — `get_credentials()` handles corrupted `token.json`, `RefreshError`, and OAuth flow failures with Spanish stderr messages
+5. **CLI UX** — joins `sys.argv[1:]` for unquoted multi-word input; asks one question if no attendees; uses `datetime.fromisoformat()` for confirmation output
 
 ## Output Format
 
@@ -78,8 +119,6 @@ Agendé <título>, el <DD/MM> a las <HH:MM> (Bogotá) con: <participantes>. Link
 
 ## Next Steps (post-MVP)
 
-- `fix/` branches for bug fixes found during testing
-- `test/` branch for pytest suite
 - Recurring event support
 - Multiple calendar support
 - i18n for output messages
