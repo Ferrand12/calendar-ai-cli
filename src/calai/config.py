@@ -23,6 +23,11 @@ TOKEN_PATH = Path(__file__).resolve().parents[2] / "token.json"
 SCOPES = ["https://www.googleapis.com/auth/calendar"]
 
 
+def get_gemini_api_key() -> str:
+    """Return GEMINI_API_KEY (getter enables easier mocking in tests)."""
+    return GEMINI_API_KEY
+
+
 def validate():
     """Check that required env vars are set. Exit with message if not."""
     missing = []
