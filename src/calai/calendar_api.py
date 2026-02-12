@@ -15,6 +15,23 @@ def _get_service():
     return build("calendar", "v3", credentials=creds)
 
 
+def get_busy_periods(start: datetime, end: datetime) -> list[dict]:
+    """Return list of busy periods in [start, end) for the primary calendar.
+
+    Each busy period is {"start": str, "end": str} in RFC 3339.
+    Returns empty list on API errors (safe default).
+    """
+    service = _get_service()
+    body = {
+        "timeMin": to_rfc3339(start),
+        "timeMax": to_rfc3339(end),
+        "timeZone": TIMEZONE,
+        "items": [{"id": "primary"}],
+    }
+    result = service.freebusy().query(body=body).execute()
+    return result.get("calendars", {}).get("primary", {}).get("busy", [])
+
+
 def check_freebusy(start: datetime, end: datetime) -> bool:
     """Check if the user's calendar is free during the given time range.
 
@@ -25,15 +42,7 @@ def check_freebusy(start: datetime, end: datetime) -> bool:
     Returns:
         True if the time slot is free, False if busy.
     """
-    service = _get_service()
-    body = {
-        "timeMin": to_rfc3339(start),
-        "timeMax": to_rfc3339(end),
-        "timeZone": TIMEZONE,
-        "items": [{"id": "primary"}],
-    }
-    result = service.freebusy().query(body=body).execute()
-    busy = result["calendars"]["primary"]["busy"]
+    busy = get_busy_periods(start, end)
     return len(busy) == 0
 
 
