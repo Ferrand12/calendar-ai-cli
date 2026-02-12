@@ -27,8 +27,17 @@ def parse_event_datetime(date_str: str, time_str: str) -> datetime:
 
     Returns:
         Timezone-aware datetime in America/Bogota.
+
+    Raises:
+        ValueError: If the date or time format is invalid.
     """
-    dt = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
+    try:
+        dt = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
+    except ValueError:
+        raise ValueError(
+            f"Fecha/hora inválida: '{date_str} {time_str}'. "
+            "Se espera formato YYYY-MM-DD HH:MM."
+        )
     return dt.replace(tzinfo=TZ)
 
 
@@ -37,13 +46,25 @@ def end_time(start: datetime, duration_minutes: int) -> datetime:
     return start + timedelta(minutes=duration_minutes)
 
 
+def to_bogota(dt: datetime) -> datetime:
+    """Convert any aware datetime to America/Bogota."""
+    return dt.astimezone(TZ)
+
+
 def format_for_display(dt: datetime) -> tuple[str, str]:
-    """Format datetime for user display.
+    """Format datetime for user display in Bogotá timezone.
 
     Returns:
         Tuple of (DD/MM, HH:MM).
     """
-    return dt.strftime("%d/%m"), dt.strftime("%H:%M")
+    local = to_bogota(dt)
+    return local.strftime("%d/%m"), local.strftime("%H:%M")
+
+
+def format_bogota(dt: datetime) -> str:
+    """Format datetime as 'DD/MM HH:MM' in Bogotá timezone."""
+    date_str, time_str = format_for_display(dt)
+    return f"{date_str} a las {time_str}"
 
 
 def to_rfc3339(dt: datetime) -> str:
@@ -67,7 +88,10 @@ def generate_alternatives(
     """
     alternatives = []
     candidate = start + timedelta(minutes=increment_minutes)
-    while len(alternatives) < count:
+    max_candidates = count * 4  # safety cap
+    checked = 0
+    while len(alternatives) < count and checked < max_candidates:
         alternatives.append(candidate)
         candidate = candidate + timedelta(minutes=increment_minutes)
+        checked += 1
     return alternatives
