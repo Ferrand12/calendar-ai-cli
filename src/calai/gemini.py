@@ -2,7 +2,8 @@
 
 import json
 
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 
 from calai.config import GEMINI_API_KEY
 
@@ -42,20 +43,22 @@ def parse_event(message: str, today_iso: str) -> dict:
     Raises:
         ValueError: If Gemini fails to return valid JSON after retries.
     """
-    genai.configure(api_key=GEMINI_API_KEY)
-    model = genai.GenerativeModel("gemini-2.0-flash")
+    client = genai.Client(api_key=GEMINI_API_KEY)
+    config = types.GenerateContentConfig(
+        system_instruction=_SYSTEM_PROMPT,
+        response_mime_type="application/json",
+        temperature=0,
+    )
 
     user_prompt = f"Fecha de hoy: {today_iso}\nMensaje: {message}"
 
     last_raw = ""
     for attempt in range(MAX_RETRIES + 1):
         try:
-            response = model.generate_content(
-                [{"role": "user", "parts": [user_prompt]}],
-                generation_config=genai.GenerationConfig(
-                    response_mime_type="application/json",
-                    temperature=0,
-                ),
+            response = client.models.generate_content(
+                model="gemini-2.0-flash",
+                contents=user_prompt,
+                config=config,
             )
             last_raw = response.text.strip()
         except Exception as exc:
