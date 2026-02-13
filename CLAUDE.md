@@ -7,7 +7,7 @@ src/calai/
 ├── __init__.py
 ├── cli.py          # CLI entrypoint (calai command)
 ├── config.py       # .env loader, settings
-├── gemini.py       # Gemini client → strict JSON parsing
+├── gemini.py       # Gemini client → strict JSON parsing (google-genai SDK)
 ├── datetime_utils.py  # Timezone normalization (America/Bogota)
 ├── google_auth.py  # OAuth local flow, token management
 ├── calendar_api.py # Google Calendar: freebusy + create event
