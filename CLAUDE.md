@@ -57,12 +57,18 @@ pip install -e .
 # Run
 calai "Reunión con juan@empresa.com mañana a las 3pm sobre presupuesto"
 
-# Lint (future)
-ruff check src/
+# Lint
+ruff check .
 
-# Test (future)
-pytest tests/
+# Test
+pytest -q
 ```
+
+## CI
+
+GitHub Actions runs on push/PR to `main` (`.github/workflows/ci.yml`):
+- **test** — `pytest -q` on Python 3.12 + 3.13
+- **lint** — `ruff check .`
 
 ## Git Conventions
 
@@ -76,9 +82,31 @@ pytest tests/
 Agendé <título>, el <DD/MM> a las <HH:MM> (Bogotá) con: <participantes>. Link: <url>
 ```
 
+## Known Issues / Fixes (`fix/bugs` branch)
+
+### 1. Timezone correctness
+- `format_for_display` and `format_bogota` now call `to_bogota()` before formatting, ensuring all printed times are in America/Bogota regardless of the source datetime's timezone.
+- `parse_event_datetime` raises `ValueError` with a user-friendly message on bad date/time input instead of a raw Python traceback.
+
+### 2. Free/Busy correctness
+- `calendar_api.get_busy_periods()` added for batch busy-period retrieval with safe `.get()` access (no more KeyError on unexpected API responses).
+- `scheduler._find_free_alternatives()` now fetches a 4-hour busy window in **one** API call and checks candidates locally, replacing the N+1 per-slot API call pattern.
+
+### 3. JSON parsing hardening
+- `gemini.parse_event()` wraps `model.generate_content()` in try/except to catch network/API errors with a clear message.
+- `_validate_schema()` coerces `duration_minutes` from string to int (Gemini sometimes returns `"45"` instead of `45`), and defaults missing `attendees`/`duration_minutes` instead of crashing.
+
+### 4. OAuth/token storage
+- `google_auth.get_credentials()` catches corrupted `token.json` (deletes and re-auths), `RefreshError` on expired tokens, and OAuth flow failures — all with user-facing Spanish messages on stderr.
+
+### 5. CLI UX
+- `cli.py` joins all `sys.argv[1:]` so unquoted multi-word input works.
+- If no attendee emails are detected, asks ONE question and continues.
+- Confirmation output uses `datetime.fromisoformat()` on the API response instead of fragile string slicing.
+- Error messages go to stderr; all displayed times show "(Bogotá)".
+
 ## Next Steps (post-MVP)
 
-- `fix/` branches for bug fixes found during testing
 - `test/` branch for pytest suite
 - Recurring event support
 - Multiple calendar support
