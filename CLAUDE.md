@@ -89,12 +89,18 @@ pip install -e .
 # Run
 calai "Reunión con juan@empresa.com mañana a las 3pm sobre presupuesto"
 
-# Lint (future)
-ruff check src/
+# Lint
+ruff check .
 
 # Test
-pytest tests/ -q
+pytest -q
 ```
+
+## CI
+
+GitHub Actions runs on push/PR to `main` (`.github/workflows/ci.yml`):
+- **test** — `pytest -q` on Python 3.12 + 3.13
+- **lint** — `ruff check .`
 
 ## Git Conventions
 

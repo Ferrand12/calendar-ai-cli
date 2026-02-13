@@ -1,7 +1,7 @@
 """Tests for calai.scheduler — conflict detection and slot suggestions."""
 
 from datetime import datetime, timedelta
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
