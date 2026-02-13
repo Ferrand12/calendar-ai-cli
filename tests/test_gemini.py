@@ -7,7 +7,6 @@ import pytest
 
 from calai.gemini import _validate_schema
 
-
 # --- _validate_schema ---
 
 

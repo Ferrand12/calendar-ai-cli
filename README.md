@@ -88,15 +88,25 @@ Horarios alternativos disponibles:
 Elige una opción (1-3) o 'c' para cancelar:
 ```
 
-## Tests
+## Tests y lint
 
 ```bash
 # Instalar dependencias de test
 pip install -e ".[test]"
 
 # Ejecutar tests
-pytest tests/ -q
+pytest -q
+
+# Lint
+pip install ruff
+ruff check .
 ```
+
+## CI
+
+GitHub Actions corre automáticamente en push y PRs a `main`:
+- **test** — `pytest -q` en Python 3.12 y 3.13
+- **lint** — `ruff check .`
 
 ## Defaults
 
